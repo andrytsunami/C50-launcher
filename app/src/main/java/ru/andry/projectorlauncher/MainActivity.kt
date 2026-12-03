@@ -18,6 +18,7 @@ import android.location.LocationManager
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
@@ -44,6 +45,9 @@ class MainActivity : Activity() {
     private lateinit var btIndicator: TextView
     private var apps: List<AppEntry> = emptyList()
     private var weatherLoading = false
+    private var timeSyncInProgress = false
+    private lateinit var calendarMonthTitle: TextView
+    private lateinit var calendarGrid: android.widget.GridLayout
 
     data class AppEntry(val label: String, val icon: Drawable, val pkg: String)
     data class WeatherInfo(val text: String, val icon: String, val tomorrowText: String = "", val tomorrowIcon: String = "🌤️")
@@ -55,9 +59,16 @@ class MainActivity : Activity() {
     private val clockTick = object : Runnable {
         override fun run() {
             if (!::clock.isInitialized) return
-            val now = Date()
-            clock.text = SimpleDateFormat("HH:mm", Locale.getDefault()).format(now)
-            date.text = SimpleDateFormat("EEEE\nd MMMM", Locale.getDefault()).format(now).uppercase(Locale.getDefault())
+            val trustedTime = trustedTimeMillis()
+            if (trustedTime > 0L) {
+                val now = Date(trustedTime)
+                clock.text = SimpleDateFormat("HH:mm", Locale.getDefault()).format(now)
+                date.text = SimpleDateFormat("EEEE\nd MMMM", Locale.getDefault()).format(now).uppercase(Locale.getDefault())
+                updateCalendarCard(now)
+            } else {
+                clock.text = "--:--"
+                date.text = tr("СИНХРОНИЗАЦИЯ ВРЕМЕНИ", "SYNCING TIME")
+            }
             updateNetwork()
             handler.postDelayed(this, 30_000)
         }
@@ -84,6 +95,7 @@ class MainActivity : Activity() {
         clockTick.run()
         handler.removeCallbacks(weatherRefresh)
         handler.post(weatherRefresh)
+        syncNetworkTime()
     }
 
     override fun onPause() {
@@ -263,19 +275,22 @@ class MainActivity : Activity() {
         }
         weatherIcon = TextView(this).apply {
             text = prefs.getString("weather_icon", "☁️") ?: "☁️"
-            textSize = 43f
+            textSize = 32f
             gravity = Gravity.CENTER
         }
-        currentWeatherRow.addView(weatherIcon, LinearLayout.LayoutParams(dp(48), dp(48)))
+        currentWeatherRow.addView(weatherIcon, LinearLayout.LayoutParams(dp(38), dp(48)))
         weatherText = TextView(this).apply {
             text = tr("Загрузка…", "Loading…")
-            textSize = 23f
+            textSize = 16f
             setTextColor(0xFF8FEAFF.toInt())
             gravity = Gravity.CENTER
             typeface = android.graphics.Typeface.create("sans-serif-medium", 0)
             maxLines = 2
+            minLines = 2
+            includeFontPadding = false
+            ellipsize = android.text.TextUtils.TruncateAt.END
         }
-        currentWeatherRow.addView(weatherText, LinearLayout.LayoutParams(-2, -2))
+        currentWeatherRow.addView(weatherText, LinearLayout.LayoutParams(0, -2, 1f))
         weather.addView(currentWeatherRow, LinearLayout.LayoutParams(-1, dp(66)))
         val tomorrowRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -283,25 +298,27 @@ class MainActivity : Activity() {
         }
         tomorrowRow.addView(TextView(this@MainActivity).apply {
             text = tr("ЗАВТРА", "TOMORROW")
-            textSize = 13f
+            textSize = 11f
             setTextColor(0xFFD9D3F0.toInt())
             typeface = android.graphics.Typeface.create("sans-serif-medium", 0)
         })
         tomorrowIcon = TextView(this).apply {
             text = prefs.getString("weather_tomorrow_icon", "🌧️") ?: "🌧️"
-            textSize = 22f
+            textSize = 18f
             gravity = Gravity.CENTER
-            setPadding(dp(9), 0, dp(4), 0)
+            setPadding(dp(4), 0, dp(2), 0)
         }
         tomorrowRow.addView(tomorrowIcon)
         tomorrowText = TextView(this).apply {
             text = "—"
-            textSize = 17f
+            textSize = 11f
             setTextColor(0xFFF5F2FF.toInt())
             typeface = android.graphics.Typeface.create("sans-serif-medium", 0)
         }
         tomorrowRow.addView(tomorrowText)
-        weather.addView(tomorrowRow, LinearLayout.LayoutParams(-1, dp(34)))
+        tomorrowText.maxLines = 1
+        tomorrowText.includeFontPadding = false
+        weather.addView(tomorrowRow, LinearLayout.LayoutParams(-1, dp(30)))
         dashboard.addView(weather, LinearLayout.LayoutParams(dp(180), dp(180)))
 
         // Keep the two square cards anchored to opposite screen edges.
@@ -503,31 +520,43 @@ class MainActivity : Activity() {
     }
 
     private fun buildCalendarCard(): View {
-        val now = java.util.Calendar.getInstance()
-        val monthTitle = SimpleDateFormat("LLLL yyyy", Locale.getDefault()).format(now.time)
-            .replaceFirstChar { if (it.isLowerCase()) it.titlecase(Locale.getDefault()) else it.toString() }
         val card = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             background = rounded(0x77332B69, 24, 0x44FFFFFF, 1)
             setPadding(dp(10), dp(8), dp(10), dp(8))
         }
-        card.addView(TextView(this).apply {
-            text = monthTitle.uppercase(Locale.getDefault())
+        calendarMonthTitle = TextView(this).apply {
             textSize = 12f
-            letterSpacing = 0.08f
+            letterSpacing = 0.04f
             gravity = Gravity.CENTER
             setTextColor(0xFFF0EFFF.toInt())
             typeface = android.graphics.Typeface.create("sans-serif-medium", 0)
-        }, LinearLayout.LayoutParams(-1, dp(20)))
-        val grid = android.widget.GridLayout(this).apply {
+            maxLines = 1
+            ellipsize = android.text.TextUtils.TruncateAt.END
+        }
+        card.addView(calendarMonthTitle, LinearLayout.LayoutParams(-1, dp(20)))
+        calendarGrid = android.widget.GridLayout(this).apply {
             columnCount = 7
             rowCount = 7
             alignmentMode = android.widget.GridLayout.ALIGN_BOUNDS
             useDefaultMargins = false
         }
+        card.addView(calendarGrid, LinearLayout.LayoutParams(-1, 0, 1f))
+        val trustedTime = trustedTimeMillis()
+        if (trustedTime > 0L) updateCalendarCard(Date(trustedTime)) else calendarMonthTitle.text = tr("СИНХРОНИЗАЦИЯ", "SYNCING")
+        return card
+    }
+
+    private fun updateCalendarCard(now: Date) {
+        if (!::calendarMonthTitle.isInitialized || !::calendarGrid.isInitialized) return
+        val calendar = java.util.Calendar.getInstance().apply { time = now }
+        val monthTitle = SimpleDateFormat("LLLL yyyy", Locale.getDefault()).format(now)
+            .replaceFirstChar { if (it.isLowerCase()) it.titlecase(Locale.getDefault()) else it.toString() }
+        calendarMonthTitle.text = monthTitle.uppercase(Locale.getDefault())
+        calendarGrid.removeAllViews()
         val weekdays = if (Locale.getDefault().language == "ru") arrayOf("П", "В", "С", "Ч", "П", "С", "В") else arrayOf("M", "T", "W", "T", "F", "S", "S")
         weekdays.forEach { day ->
-            grid.addView(TextView(this).apply {
+            calendarGrid.addView(TextView(this).apply {
                 text = day
                 textSize = 9f
                 gravity = Gravity.CENTER
@@ -537,14 +566,14 @@ class MainActivity : Activity() {
                 columnSpec = android.widget.GridLayout.spec(android.widget.GridLayout.UNDEFINED, 1f)
             })
         }
-        val calendar = now.clone() as java.util.Calendar
-        calendar.set(java.util.Calendar.DAY_OF_MONTH, 1)
-        val offset = (calendar.get(java.util.Calendar.DAY_OF_WEEK) + 5) % 7
-        val days = calendar.getActualMaximum(java.util.Calendar.DAY_OF_MONTH)
+        val firstDay = calendar.clone() as java.util.Calendar
+        firstDay.set(java.util.Calendar.DAY_OF_MONTH, 1)
+        val offset = (firstDay.get(java.util.Calendar.DAY_OF_WEEK) + 5) % 7
+        val days = firstDay.getActualMaximum(java.util.Calendar.DAY_OF_MONTH)
         for (cell in 0 until 42) {
             val dayNumber = cell - offset + 1
             val isCurrent = dayNumber in 1..days
-            val isToday = isCurrent && dayNumber == now.get(java.util.Calendar.DAY_OF_MONTH)
+            val isToday = isCurrent && dayNumber == calendar.get(java.util.Calendar.DAY_OF_MONTH)
             val dayView = TextView(this).apply {
                 text = if (isCurrent) dayNumber.toString() else ""
                 textSize = 11f
@@ -557,13 +586,58 @@ class MainActivity : Activity() {
                     }
                 }
             }
-            grid.addView(dayView, android.widget.GridLayout.LayoutParams().apply {
+            calendarGrid.addView(dayView, android.widget.GridLayout.LayoutParams().apply {
                 width = 0; height = dp(15)
                 columnSpec = android.widget.GridLayout.spec(android.widget.GridLayout.UNDEFINED, 1f)
             })
         }
-        card.addView(grid, LinearLayout.LayoutParams(-1, 0, 1f))
-        return card
+    }
+
+    private fun trustedTimeMillis(): Long {
+        val savedEpoch = prefs.getLong("network_time_epoch", 0L)
+        val savedElapsed = prefs.getLong("network_time_elapsed", 0L)
+        val elapsed = SystemClock.elapsedRealtime()
+        if (savedEpoch > 0L && savedElapsed > 0L && elapsed >= savedElapsed) {
+            return savedEpoch + (elapsed - savedElapsed)
+        }
+        val systemTime = System.currentTimeMillis()
+        val year = java.util.Calendar.getInstance().apply { timeInMillis = systemTime }.get(java.util.Calendar.YEAR)
+        return if (year >= 2024) systemTime else 0L
+    }
+
+    private fun syncNetworkTime() {
+        if (timeSyncInProgress) return
+        timeSyncInProgress = true
+        Thread {
+            var serverTime = 0L
+            var connection: HttpURLConnection? = null
+            try {
+                connection = (URL("http://connectivitycheck.gstatic.com/generate_204").openConnection() as HttpURLConnection).apply {
+                    requestMethod = "HEAD"
+                    connectTimeout = 8000
+                    readTimeout = 8000
+                    instanceFollowRedirects = true
+                    connect()
+                }
+                serverTime = connection.getHeaderFieldDate("Date", 0L)
+            } catch (_: Exception) {
+            } finally {
+                connection?.disconnect()
+            }
+            handler.post {
+                timeSyncInProgress = false
+                if (serverTime > 0L) {
+                    prefs.edit()
+                        .putLong("network_time_epoch", serverTime)
+                        .putLong("network_time_elapsed", SystemClock.elapsedRealtime())
+                        .apply()
+                    if (::clock.isInitialized) clockTick.run()
+                } else if (trustedTimeMillis() == 0L && ::clock.isInitialized) {
+                    clock.text = "--:--"
+                    date.text = tr("НЕТ СЕТЕВОГО ВРЕМЕНИ", "NETWORK TIME UNAVAILABLE")
+                }
+            }
+        }.start()
     }
 
     private fun drawIcon(kind: String, color: Int): Drawable {
