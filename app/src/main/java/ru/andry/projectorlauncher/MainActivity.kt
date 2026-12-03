@@ -263,25 +263,25 @@ class MainActivity : Activity() {
         }
         weather.addView(TextView(this).apply {
             text = tr("СЕГОДНЯ", "TODAY")
-            textSize = 17f
-            letterSpacing = 0.12f
+            textSize = 15f
+            letterSpacing = 0.08f
             gravity = Gravity.CENTER
             setTextColor(0xFFF0EFFF.toInt())
             typeface = android.graphics.Typeface.create("sans-serif-medium", 0)
-        }, LinearLayout.LayoutParams(-1, dp(27)))
+        }, LinearLayout.LayoutParams(-1, dp(25)))
         val currentWeatherRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
         }
         weatherIcon = TextView(this).apply {
             text = prefs.getString("weather_icon", "☁️") ?: "☁️"
-            textSize = 32f
+            textSize = 34f
             gravity = Gravity.CENTER
+            includeFontPadding = false
         }
-        currentWeatherRow.addView(weatherIcon, LinearLayout.LayoutParams(dp(38), dp(48)))
+        currentWeatherRow.addView(weatherIcon, LinearLayout.LayoutParams(dp(46), dp(54)))
         weatherText = TextView(this).apply {
             text = tr("Загрузка…", "Loading…")
-            textSize = 16f
             setTextColor(0xFF8FEAFF.toInt())
             gravity = Gravity.CENTER
             typeface = android.graphics.Typeface.create("sans-serif-medium", 0)
@@ -289,37 +289,46 @@ class MainActivity : Activity() {
             minLines = 2
             includeFontPadding = false
             ellipsize = android.text.TextUtils.TruncateAt.END
+            setAutoSizeTextTypeUniformWithConfiguration(12, 17, 1, android.util.TypedValue.COMPLEX_UNIT_SP)
         }
-        currentWeatherRow.addView(weatherText, LinearLayout.LayoutParams(0, -2, 1f))
+        currentWeatherRow.addView(weatherText, LinearLayout.LayoutParams(0, dp(58), 1f))
         weather.addView(currentWeatherRow, LinearLayout.LayoutParams(-1, dp(66)))
+        weather.addView(View(this).apply {
+            setBackgroundColor(0x337FEAFF)
+        }, LinearLayout.LayoutParams(-1, dp(1)))
         val tomorrowRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
+            setPadding(dp(2), dp(3), dp(2), 0)
         }
         tomorrowRow.addView(TextView(this@MainActivity).apply {
             text = tr("ЗАВТРА", "TOMORROW")
-            textSize = 11f
+            textSize = 10f
             setTextColor(0xFFD9D3F0.toInt())
             typeface = android.graphics.Typeface.create("sans-serif-medium", 0)
+            includeFontPadding = false
         })
         tomorrowIcon = TextView(this).apply {
             text = prefs.getString("weather_tomorrow_icon", "🌧️") ?: "🌧️"
-            textSize = 18f
+            textSize = 19f
             gravity = Gravity.CENTER
-            setPadding(dp(4), 0, dp(2), 0)
+            includeFontPadding = false
+            setPadding(dp(5), 0, dp(3), 0)
         }
-        tomorrowRow.addView(tomorrowIcon)
+        tomorrowRow.addView(tomorrowIcon, LinearLayout.LayoutParams(dp(34), dp(34)))
         tomorrowText = TextView(this).apply {
             text = "—"
-            textSize = 11f
             setTextColor(0xFFF5F2FF.toInt())
             typeface = android.graphics.Typeface.create("sans-serif-medium", 0)
+            gravity = Gravity.CENTER
+            maxLines = 1
+            includeFontPadding = false
+            ellipsize = android.text.TextUtils.TruncateAt.END
+            setAutoSizeTextTypeUniformWithConfiguration(9, 13, 1, android.util.TypedValue.COMPLEX_UNIT_SP)
         }
-        tomorrowRow.addView(tomorrowText)
-        tomorrowText.maxLines = 1
-        tomorrowText.includeFontPadding = false
-        weather.addView(tomorrowRow, LinearLayout.LayoutParams(-1, dp(30)))
-        dashboard.addView(weather, LinearLayout.LayoutParams(dp(180), dp(180)))
+        tomorrowRow.addView(tomorrowText, LinearLayout.LayoutParams(0, dp(34), 1f))
+        weather.addView(tomorrowRow, LinearLayout.LayoutParams(-1, dp(42)))
+        dashboard.addView(weather, LinearLayout.LayoutParams(dp(220), dp(180)))
 
         // Keep the two square cards anchored to opposite screen edges.
         dashboard.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f))
