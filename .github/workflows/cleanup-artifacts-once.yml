@@ -1,0 +1,52 @@
+name: One-time old artifact cleanup (2026-12-20)
+
+on:
+  push:
+    branches:
+      - 'maintenance/actions-artifact-cleanup-20261220'
+
+permissions:
+  actions: write
+
+jobs:
+  cleanup:
+    if: github.repository == 'andrytsunami/C50-launcher'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Remove reviewed old artifact IDs only
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import json, os, subprocess, sys
+          expected_repo = "andrytsunami/C50-launcher"
+          if os.environ.get("GITHUB_REPOSITORY") != expected_repo:
+              sys.exit("Unexpected repository; no changes made")
+          keep = json.loads("[{\"id\":15133736472,\"name\":\"ProjectorHome\"},{\"id\":14550929611,\"name\":\"PhoneHome\"},{\"id\":14362029698,\"name\":\"projector-home-debug\"}]")
+          candidates = json.loads("[{\"id\":15134181122,\"name\":\"ProjectorHome\",\"created_at\":\"2026-11-26T15:33:28Z\"},{\"id\":15133515556,\"name\":\"ProjectorHome\",\"created_at\":\"2026-11-26T15:28:30Z\"},{\"id\":15132702685,\"name\":\"ProjectorHome\",\"created_at\":\"2026-11-26T15:33:34Z\"},{\"id\":15132447794,\"name\":\"ProjectorHome\",\"created_at\":\"2026-11-26T15:32:31Z\"},{\"id\":15132352970,\"name\":\"ProjectorHome\",\"created_at\":\"2026-11-26T15:32:32Z\"},{\"id\":15132305463,\"name\":\"ProjectorHome\",\"created_at\":\"2026-11-26T15:18:07Z\"},{\"id\":15130918975,\"name\":\"ProjectorHome\",\"created_at\":\"2026-11-26T15:19:43Z\"},{\"id\":15121053041,\"name\":\"ProjectorHome\",\"created_at\":\"2026-11-26T13:35:17Z\"},{\"id\":15121002791,\"name\":\"ProjectorHome\",\"created_at\":\"2026-11-26T13:32:55Z\"},{\"id\":15120817662,\"name\":\"ProjectorHome\",\"created_at\":\"2026-11-26T13:17:24Z\"},{\"id\":14946230847,\"name\":\"ProjectorHome\",\"created_at\":\"2026-11-24T17:13:09Z\"},{\"id\":14945811858,\"name\":\"ProjectorHome\",\"created_at\":\"2026-11-24T17:08:16Z\"},{\"id\":14945787028,\"name\":\"ProjectorHome\",\"created_at\":\"2026-11-24T17:08:41Z\"},{\"id\":14945785867,\"name\":\"ProjectorHome\",\"created_at\":\"2026-11-24T17:02:12Z\"},{\"id\":14945746969,\"name\":\"ProjectorHome\",\"created_at\":\"2026-11-24T17:08:24Z\"},{\"id\":14945427780,\"name\":\"ProjectorHome\",\"created_at\":\"2026-11-24T17:08:15Z\"},{\"id\":14945138635,\"name\":\"ProjectorHome\",\"created_at\":\"2026-11-24T17:08:32Z\"},{\"id\":14944966761,\"name\":\"ProjectorHome\",\"created_at\":\"2026-11-24T16:57:24Z\"},{\"id\":14944797014,\"name\":\"ProjectorHome\",\"created_at\":\"2026-11-24T17:00:49Z\"},{\"id\":14902346237,\"name\":\"ProjectorHome\",\"created_at\":\"2026-11-24T08:21:05Z\"},{\"id\":14900775189,\"name\":\"ProjectorHome\",\"created_at\":\"2026-11-24T07:49:26Z\"},{\"id\":14900695879,\"name\":\"ProjectorHome\",\"created_at\":\"2026-11-24T07:53:14Z\"},{\"id\":14900377782,\"name\":\"ProjectorHome\",\"created_at\":\"2026-11-24T07:59:43Z\"},{\"id\":14900290939,\"name\":\"ProjectorHome\",\"created_at\":\"2026-11-24T07:44:51Z\"},{\"id\":14900255736,\"name\":\"ProjectorHome\",\"created_at\":\"2026-11-24T07:44:52Z\"},{\"id\":14899993402,\"name\":\"ProjectorHome\",\"created_at\":\"2026-11-24T07:55:47Z\"},{\"id\":14898654096,\"name\":\"ProjectorHome\",\"created_at\":\"2026-11-24T07:36:11Z\"},{\"id\":14898364702,\"name\":\"ProjectorHome\",\"created_at\":\"2026-11-24T07:36:03Z\"},{\"id\":14897480998,\"name\":\"ProjectorHome\",\"created_at\":\"2026-11-24T06:47:52Z\"},{\"id\":14897386383,\"name\":\"ProjectorHome\",\"created_at\":\"2026-11-24T06:47:25Z\"},{\"id\":14896613587,\"name\":\"ProjectorHome\",\"created_at\":\"2026-11-24T06:51:40Z\"},{\"id\":14896396088,\"name\":\"ProjectorHome\",\"created_at\":\"2026-11-24T06:33:29Z\"},{\"id\":14896300079,\"name\":\"ProjectorHome\",\"created_at\":\"2026-11-24T06:26:49Z\"},{\"id\":14896281491,\"name\":\"ProjectorHome\",\"created_at\":\"2026-11-24T06:33:51Z\"},{\"id\":14896026922,\"name\":\"ProjectorHome\",\"created_at\":\"2026-11-24T06:33:30Z\"},{\"id\":14895734207,\"name\":\"ProjectorHome\",\"created_at\":\"2026-11-24T06:33:17Z\"},{\"id\":14895622861,\"name\":\"ProjectorHome\",\"created_at\":\"2026-11-24T06:26:56Z\"},{\"id\":14895478539,\"name\":\"ProjectorHome\",\"created_at\":\"2026-11-24T06:25:41Z\"},{\"id\":14894763905,\"name\":\"ProjectorHome\",\"created_at\":\"2026-11-24T06:25:50Z\"},{\"id\":14758237067,\"name\":\"ProjectorHome\",\"created_at\":\"2026-11-22T14:20:21Z\"},{\"id\":14757639992,\"name\":\"ProjectorHome\",\"created_at\":\"2026-11-22T14:34:38Z\"},{\"id\":14706622186,\"name\":\"ProjectorHome\",\"created_at\":\"2026-11-21T12:20:23Z\"},{\"id\":14706585450,\"name\":\"ProjectorHome\",\"created_at\":\"2026-11-21T11:59:36Z\"},{\"id\":14705453708,\"name\":\"ProjectorHome\",\"created_at\":\"2026-11-21T11:43:57Z\"},{\"id\":14703603190,\"name\":\"ProjectorHome\",\"created_at\":\"2026-11-21T10:52:59Z\"},{\"id\":14552675932,\"name\":\"PhoneHome\",\"created_at\":\"2026-11-19T16:30:29Z\"},{\"id\":14550079632,\"name\":\"PhoneHome\",\"created_at\":\"2026-11-19T16:30:01Z\"},{\"id\":14534317847,\"name\":\"PhoneHome\",\"created_at\":\"2026-11-19T13:22:47Z\"},{\"id\":14534105780,\"name\":\"ProjectorHome\",\"created_at\":\"2026-11-19T13:07:35Z\"},{\"id\":14533381076,\"name\":\"ProjectorHome\",\"created_at\":\"2026-11-19T13:08:54Z\"},{\"id\":14530897124,\"name\":\"ProjectorHome\",\"created_at\":\"2026-11-19T12:46:24Z\"},{\"id\":14528867041,\"name\":\"ProjectorHome\",\"created_at\":\"2026-11-19T12:25:01Z\"},{\"id\":14528097679,\"name\":\"ProjectorHome\",\"created_at\":\"2026-11-19T12:18:21Z\"},{\"id\":14527898820,\"name\":\"ProjectorHome\",\"created_at\":\"2026-11-19T12:14:18Z\"},{\"id\":14527031743,\"name\":\"ProjectorHome\",\"created_at\":\"2026-11-19T11:57:06Z\"},{\"id\":14525738423,\"name\":\"ProjectorHome\",\"created_at\":\"2026-11-19T11:43:03Z\"},{\"id\":14524930822,\"name\":\"ProjectorHome\",\"created_at\":\"2026-11-19T11:21:21Z\"},{\"id\":14366890513,\"name\":\"ProjectorHome\",\"created_at\":\"2026-11-17T20:17:45Z\"},{\"id\":14365714917,\"name\":\"ProjectorHome\",\"created_at\":\"2026-11-17T20:25:44Z\"},{\"id\":14364870810,\"name\":\"ProjectorHome\",\"created_at\":\"2026-11-17T19:52:21Z\"},{\"id\":14363839147,\"name\":\"ProjectorHome\",\"created_at\":\"2026-11-17T20:04:01Z\"},{\"id\":14363817510,\"name\":\"ProjectorHome\",\"created_at\":\"2026-11-17T19:52:45Z\"},{\"id\":14363781366,\"name\":\"ProjectorHome\",\"created_at\":\"2026-11-17T19:45:20Z\"},{\"id\":14363677300,\"name\":\"ProjectorHome\",\"created_at\":\"2026-11-17T19:47:30Z\"},{\"id\":14363307349,\"name\":\"projector-home-debug\",\"created_at\":\"2026-11-17T19:40:20Z\"},{\"id\":14363157416,\"name\":\"projector-home-debug\",\"created_at\":\"2026-11-17T19:39:59Z\"},{\"id\":14362583737,\"name\":\"projector-home-debug\",\"created_at\":\"2026-11-17T19:39:59Z\"},{\"id\":14362338407,\"name\":\"projector-home-debug\",\"created_at\":\"2026-11-17T19:37:04Z\"},{\"id\":14362064771,\"name\":\"projector-home-debug\",\"created_at\":\"2026-11-17T19:43:49Z\"},{\"id\":14359299790,\"name\":\"projector-home-debug\",\"created_at\":\"2026-11-17T19:08:34Z\"},{\"id\":14359280276,\"name\":\"projector-home-debug\",\"created_at\":\"2026-11-17T18:39:05Z\"},{\"id\":14357909387,\"name\":\"projector-home-debug\",\"created_at\":\"2026-11-17T18:47:11Z\"},{\"id\":14356625392,\"name\":\"projector-home-debug\",\"created_at\":\"2026-11-17T18:06:41Z\"},{\"id\":14356551307,\"name\":\"projector-home-debug\",\"created_at\":\"2026-11-17T18:11:07Z\"},{\"id\":14356523864,\"name\":\"projector-home-debug\",\"created_at\":\"2026-11-17T18:27:46Z\"},{\"id\":14356035099,\"name\":\"projector-home-debug\",\"created_at\":\"2026-11-17T17:59:01Z\"},{\"id\":14355431058,\"name\":\"projector-home-debug\",\"created_at\":\"2026-11-17T17:55:43Z\"},{\"id\":14355429018,\"name\":\"projector-home-debug\",\"created_at\":\"2026-11-17T18:13:03Z\"},{\"id\":14355272025,\"name\":\"projector-home-debug\",\"created_at\":\"2026-11-17T17:59:01Z\"},{\"id\":14355221686,\"name\":\"projector-home-debug\",\"created_at\":\"2026-11-17T17:56:09Z\"},{\"id\":14354578480,\"name\":\"projector-home-debug\",\"created_at\":\"2026-11-17T17:59:46Z\"},{\"id\":14354543431,\"name\":\"projector-home-debug\",\"created_at\":\"2026-11-17T17:59:44Z\"},{\"id\":14350937542,\"name\":\"projector-home-debug\",\"created_at\":\"2026-11-17T17:12:42Z\"},{\"id\":14349674741,\"name\":\"projector-home-debug\",\"created_at\":\"2026-11-17T17:09:20Z\"},{\"id\":14349089080,\"name\":\"projector-home-debug\",\"created_at\":\"2026-11-17T16:57:18Z\"}]")
+          assert not ({a["id"] for a in keep} & {a["id"] for a in candidates})
+          base = f"repos/{expected_repo}/actions/artifacts"
+          pages = json.loads(subprocess.check_output(
+              ["gh","api","--paginate","--slurp",f"{base}?per_page=100"], text=True
+          ))
+          actual = {a["id"]: a for page in pages for a in page["artifacts"]}
+          for a in keep:
+              current = actual.get(a["id"])
+              if not current or current.get("expired") or current["name"] != a["name"]:
+                  sys.exit(f"Protected artifact {a['id']} is missing or expired; no changes made")
+          targets = []
+          for a in candidates:
+              current = actual.get(a["id"])
+              if current is None or current.get("expired"):
+                  continue
+              if current["name"] != a["name"] or current["created_at"] != a["created_at"]:
+                  sys.exit(f"Artifact {a['id']} changed; no changes made")
+              targets.append(current)
+          deleted = 0
+          for a in targets:
+              subprocess.run(["gh","api","--method","DELETE",f"{base}/{a['id']}"], check=True)
+              deleted += a["size_in_bytes"]
+              print(f"Removed old artifact {a['id']} ({a['name']})", flush=True)
+          print(f"Deleted {len(targets)} artifacts, {deleted} bytes. Protected {len(keep)} artifacts.")
+          PY
